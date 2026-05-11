@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Controle escolar de alunos atrasados" />
+    <title>Controle de Atrasos</title>
+    <link rel="icon" href="./favicon.ico" />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: {
+                50: "#eff6ff",
+                100: "#dbeafe",
+                500: "#2563eb",
+                600: "#1d4ed8",
+                700: "#1e40af"
+              }
+            },
+            boxShadow: {
+              soft: "0 18px 45px rgba(15, 23, 42, 0.08)"
+            }
+          }
+        }
+      };
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body class="min-h-screen bg-slate-100 text-slate-900 antialiased">
+    <div id="toast-root" class="fixed right-4 top-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-3"></div>
+
+    <section id="login-screen" class="fixed inset-0 z-50 grid place-items-center bg-slate-100 px-4">
+      <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-soft">
+        <div class="mb-6 flex items-center gap-3">
+          <div class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary-600 text-lg font-black text-white shadow-sm">SE</div>
+          <div>
+          </div>
+        </div>
+
+        <form id="login-form" class="space-y-4">
+          <label class="block">
+            <span class="mb-1.5 block text-sm font-semibold text-slate-700">Usuário</span>
+            <input
+              id="login-user"
+              type="text"
+              autocomplete="username"
+              class="h-12 w-full rounded-xl border border-slate-300 px-4 text-base font-semibold outline-none transition focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
+              required
+            />
+          </label>
+
+          <label class="block">
+            <span class="mb-1.5 block text-sm font-semibold text-slate-700">Senha</span>
+            <input
+              id="login-password"
+              type="password"
+              autocomplete="current-password"
+              class="h-12 w-full rounded-xl border border-slate-300 px-4 text-base font-semibold outline-none transition focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
+              required
+            />
+          </label>
+
+          <p id="login-error" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+            Usuário ou senha inválidos.
+          </p>
+
+          <button
+            type="submit"
+            class="h-12 w-full rounded-xl bg-primary-600 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus:ring-4 focus:ring-primary-100"
+          >
+            Entrar
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <div id="loading-screen" class="fixed inset-0 z-40 hidden place-items-center bg-slate-100">
+      <div class="rounded-2xl bg-white px-8 py-7 text-center shadow-soft">
+        <div class="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-slate-200 border-t-primary-600"></div>
+        <p class="text-sm font-semibold text-slate-800">Carregando alunos</p>
+        <p class="mt-1 text-xs text-slate-500">Preparando pesquisa instantânea</p>
+      </div>
+    </div>
+
+    <main id="app-shell" class="mx-auto hidden min-h-screen w-full max-w-7xl flex-col px-4 py-4 sm:px-6 lg:px-8">
+      <header class="mb-5 rounded-2xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div class="flex items-center gap-3">
+            <div class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary-600 text-lg font-black text-white shadow-sm">CA</div>
+            <div>
+              <h1 class="text-lg font-bold leading-tight text-slate-950 sm:text-xl">Controle de Atrasos</h1>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 sm:flex sm:items-center">
+            <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2">
+              <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Hoje</p>
+              <p id="current-date" class="text-sm font-semibold text-slate-900">--</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2">
+              <p class="text-xs font-medium uppercase tracking-wide text-slate-500">Hora</p>
+              <p id="current-time" class="text-sm font-semibold text-slate-900">--:--</p>
+            </div>
+            <div class="col-span-2 rounded-xl border border-primary-100 bg-primary-50 px-4 py-2 sm:col-span-1">
+              <p class="text-xs font-medium uppercase tracking-wide text-primary-700">Atrasados hoje</p>
+              <p id="late-counter" class="text-sm font-bold text-primary-700">0</p>
+            </div>
+            <div id="online-status" class="col-span-2 flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-700 sm:col-span-1">
+              <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+              Online
+            </div>
+            <button
+              id="logout-button"
+              type="button"
+              class="col-span-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 sm:col-span-1"
+            >
+              Sair
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <section class="grid flex-1 gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">
+        <div class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+          <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p class="text-sm font-semibold text-primary-700">Pesquisa rápida</p>
+              <h2 class="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">Registrar aluno atrasado</h2>
+            </div>
+            <div class="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-500">
+              Enter confirma · Esc limpa
+            </div>
+          </div>
+
+          <div class="relative">
+            <input
+              id="student-search"
+              type="search"
+              autocomplete="off"
+              spellcheck="false"
+              placeholder="Digite o nome do aluno..."
+              class="h-16 w-full rounded-2xl border border-slate-300 bg-white px-5 pr-14 text-xl font-semibold text-slate-950 outline-none transition focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
+            />
+            <button
+              id="clear-search"
+              type="button"
+              class="absolute right-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              title="Limpar pesquisa"
+              aria-label="Limpar pesquisa"
+            >
+              ×
+            </button>
+          </div>
+
+          <div class="mt-4 flex items-center justify-between text-sm text-slate-500">
+            <span id="student-total">0 alunos carregados</span>
+            <span id="search-status">Pronto para pesquisar</span>
+          </div>
+
+          <div id="results" class="mt-5 space-y-3"></div>
+
+          <div id="empty-search" class="mt-10 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center">
+            <p class="text-base font-semibold text-slate-800">Comece digitando o nome do aluno</p>
+            <p class="mt-1 text-sm text-slate-500">Nome, turma ou RA</p>
+          </div>
+        </div>
+
+        <aside class="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+          <div class="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-primary-700">Registros locais</p>
+              <h2 class="text-xl font-bold text-slate-950">Atrasados do dia</h2>
+            </div>
+            <button
+              id="focus-search"
+              type="button"
+              class="rounded-xl bg-primary-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-700 focus:outline-none focus:ring-4 focus:ring-primary-100"
+            >
+              Buscar
+            </button>
+          </div>
+
+          <div id="late-list" class="space-y-3"></div>
+
+          <div id="empty-late-list" class="mt-8 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-12 text-center">
+            <p class="text-base font-semibold text-slate-800">Nenhum atraso registrado hoje</p>
+            <p class="mt-1 text-sm text-slate-500">Os registros aparecerão aqui instantaneamente.</p>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
